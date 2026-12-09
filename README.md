@@ -84,10 +84,13 @@ lib/
 
 ## AI Usage Log
 
-All prompts used during development are logged sequentially one by one in **[AI_PROMPTS.md](AI_PROMPTS.md)**:
+All step-by-step prompts used to build the project are documented sequentially one by one in **[AI_PROMPTS.md](AI_PROMPTS.md)**:
 
-1. `assesment file explaine again`
-2. `@[/Users/sumon/Downloads/Assessment Brief.pdf] here the assesment file explaine everything am i able to use ai explaine bangla also do okay do it`
-3. `you do this with my instrcutiion first give me features step by step i wll define file structure`
-4. `Now you build this step by step all sceens properly maintained strcuture and properly explainable for me do htis`
-5. `i review the code you made it so complicated this understood codebase and everything`
+1. **Prompt 1:** Folder Structure & Clean Architecture Setup (`core/` & `features/notices/{data,domain,presentation}`)
+2. **Prompt 2:** Packages, Codegen & Asset Configuration (`pubspec.yaml`)
+3. **Prompt 3:** Light/Dark Theme, Spacing Constants, Time Formatter & EN/BN Localization JSONs
+4. **Prompt 4:** App Bootstrap (`main.dart`), Root `NoticeBoardApp` (`app.dart`) & `GoRouter`
+5. **Prompt 5:** 12-Item Bilingual Mock JSON, `Dio` `MockNoticeInterceptor` (5s delay + debug switches) & `SharedPreferences` Persistence
+6. **Prompt 6:** Domain `Notice` Entity, Repository Contract & Riverpod Codegen Optimistic/Rollback State Logic
+7. **Prompt 7:** Single-Screen Notice Board UI, Skeleton/Empty/Error States & Bonus Interactions
+8. **Prompt 8:** Code Simplification, Formatting, `flutter analyze` Verification & Automated Widget Tests

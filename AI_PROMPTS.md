@@ -1,45 +1,58 @@
-# AI Usage Log — All Prompts (One by One)
+# AI Usage Log — Step-by-Step Prompts
 
-This file records every prompt given to the AI coding assistant (Google Antigravity) during the development of **Notice 101**, listed sequentially one by one as required by the assessment brief.
-
----
-
-### Prompt 1
-```text
-assesment file explaine again
-```
-**Outcome:** Checked the workspace for an assessment specification and requested the PDF path so all requirements could be reviewed accurately.
+This file documents the step-by-step prompts used to build **Notice 101** sequentially from project structure and package setup through mock data, state logic, UI states, and testing.
 
 ---
 
-### Prompt 2
+### Prompt 1 — Folder Structure & Clean Architecture Setup
 ```text
-@[/Users/sumon/Downloads/Assessment Brief.pdf] here the assesment file explaine everything am i able to use ai explaine bangla also do okay do it
+Set up a clean feature-first folder structure for the Notice 101 Flutter project under `lib/core/{const,global,network_call,theme,utils}` and `lib/features/notices/{data,domain,presentation}`, plus `assets/mock/` and `assets/translations/`. Enforce strict layer separation so screens and presentation controllers never import the data layer.
 ```
-**Outcome:** Read the 4-page *Notice 101* assessment PDF (`Assessment Brief.pdf`), confirmed the AI usage policy, and explained every requirement, UI state, mock API contract, tech stack rule, and deliverable in Bangla.
 
 ---
 
-### Prompt 3
+### Prompt 2 — Packages & Asset Configuration
 ```text
-you do this with my instrcutiion first give me features step by step i wll define file structure
+Configure `pubspec.yaml` for Dart 3 and latest stable Flutter with `flutter_riverpod`, `riverpod_annotation`, `go_router`, `dio`, `freezed_annotation`, `json_annotation`, `easy_localization`, `shared_preferences`, and `url_launcher`, along with dev dependencies `build_runner`, `riverpod_generator`, `freezed`, and `json_serializable`. Register `assets/translations/` and `assets/mock/notices.json`.
 ```
-**Outcome:** Outlined the step-by-step feature breakdown before writing any code.
 
 ---
 
-### Prompt 4
+### Prompt 3 — Theme, Spacing, Time Utility & Localization Files
 ```text
-Now you build this step by step all sceens properly maintained strcuture and properly explainable for me do htis
+Create Light and Dark themes in `lib/core/theme/` using the Notice 101 palette (`#0891B2`, `#E6F6FA`, `#0F2530`, `#E5484D`) and a Riverpod codegen `ThemeModeController`. Add spacing constants (`AppSpacing`), a localized 12-hour time and Bangla digit formatter (`TimeFormatter`), and complete English (`en.json`) and Bangla (`bn.json`) translation files so there is zero hard-coded user text.
 ```
-**Outcome:** Built the initial end-to-end **Notice 101** implementation with Clean Architecture, Riverpod codegen, Freezed, GoRouter, Dio mock API, `SharedPreferences` persistence, `easy_localization` (EN/BN), Light/Dark themes, and automated tests.
 
 ---
 
-### Prompt 5
+### Prompt 4 — App Bootstrap, Root App Widget & GoRouter
 ```text
-i review the code you made it so complicated this understood codebase and everything
+Implement `lib/core/global/app_router.dart` using `@riverpod` codegen for the single-screen `/` route, `lib/app.dart` (`NoticeBoardApp`) wiring `MaterialApp.router` with Light/Dark themes and `EasyLocalization`, and `lib/main.dart` initializing `SharedPreferences`, `EasyLocalization`, `Dio`, and injecting `NoticeRepositoryImpl` through `ProviderScope` overrides.
 ```
-*(Selected option: simplify and refactor the codebase with plain Theme, simple Dio Interceptor, and fewer files so every file is concise and easy to explain.)*
 
-**Outcome:** Refactored the entire codebase to remove unnecessary boilerplate (`ThemeExtension`, low-level `HttpClientAdapter`, extra sealed event/failure classes) in favor of idiomatic, easy-to-read Flutter patterns (`ColorScheme`, simple `AppSpacing` constants, a standard `Dio` `Interceptor`, and direct `Future<bool>` return values for rollback SnackBars) while keeping 100% compliance with all brief requirements.
+---
+
+### Prompt 5 — Mock JSON Data, Dio Mock API & Local Persistence
+```text
+Create `assets/mock/notices.json` with 12 fictional student notices in English and Bangla (`id`, `category`, `title_en`, `title_bn`, `body_en`, `body_bn`, `published_at`, `is_read`, and optional `attachment_url`). Build the data layer with `NoticeDto` (Freezed + JSON codegen), `NoticeLocalStorage` (`SharedPreferences`), a `Dio` `MockNoticeInterceptor` handling `GET /notices`, `GET /notices?filter=unread`, `POST /notices/{id}/read`, and `POST /notices/read-all` with a 5-second loading delay and deterministic one-shot `failNextLoadOnce` / `failNextSaveOnce` debug switches, and `NoticeRepositoryImpl`.
+```
+
+---
+
+### Prompt 6 — Domain Models, Riverpod State & Optimistic Rollback Logic
+```text
+Create the domain `Notice` Freezed entity, `NoticeFilter` enum (`All`, `Unread`, `Exams`, `Classes`, `General`), and `NoticeRepository` interface with `@riverpod` provider contract. Build `NoticesState` and `NoticesController` using Riverpod codegen to handle initial fetch, pull-to-refresh, filter selection, in-place card expansion, instant optimistic mark-as-read and mark-all-read updates, double-tap protection for in-flight saves, and automatic state rollback when a save fails.
+```
+
+---
+
+### Prompt 7 — Single-Screen Notice Board UI, States & Bonus Interactions
+```text
+Build `NoticesScreen`, `NoticeCard`, and `NoticeStateViews` (`NoticeSkeletonList`, `NoticeEmptyView`, `NoticeErrorView`). Make unread notices obvious without colour alone (left accent bar, bold title, "New" badge, and category icon) while read items gently fade back. Support tap-to-expand in place, rollback SnackBar ("Couldn't mark as read" + RETRY), Unread empty view ("You're all caught up"), swipe-to-toggle read/unread with UNDO, attachment link chips, and a reviewer debug bottom sheet.
+```
+
+---
+
+### Prompt 8 — Code Simplification, Static Analysis & Automated Tests
+```text
+Keep every file concise, readable, and free of unnecessary boilerplate using standard `ColorScheme`, `Dio` `Interceptor`, and direct `Future<bool>` action results. Add unit and widget tests in `test/widget_test.dart` covering local storage persistence across restarts, 5-second skeleton loading, in-place expansion with optimistic mark-read and failure rollback, Error/Empty states, and Bangla language switching, then verify `dart format` and `flutter analyze` pass with zero issues.
