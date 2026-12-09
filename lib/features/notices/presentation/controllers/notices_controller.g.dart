@@ -13,7 +13,7 @@ part of 'notices_controller.dart';
 final noticesControllerProvider = NoticesControllerProvider._();
 
 final class NoticesControllerProvider
-    extends $NotifierProvider<NoticesController, NoticesBoardState> {
+    extends $NotifierProvider<NoticesController, NoticesState> {
   NoticesControllerProvider._()
     : super(
         from: null,
@@ -33,27 +33,27 @@ final class NoticesControllerProvider
   NoticesController create() => NoticesController();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(NoticesBoardState value) {
+  Override overrideWithValue(NoticesState value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<NoticesBoardState>(value),
+      providerOverride: $SyncValueProvider<NoticesState>(value),
     );
   }
 }
 
-String _$noticesControllerHash() => r'1b3d898ea2351fe26ef1f61e07f716593a3f0784';
+String _$noticesControllerHash() => r'd573993a35efcb2c729a73a29cb43189efe03cf4';
 
-abstract class _$NoticesController extends $Notifier<NoticesBoardState> {
-  NoticesBoardState build();
+abstract class _$NoticesController extends $Notifier<NoticesState> {
+  NoticesState build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref as $Ref<NoticesBoardState, NoticesBoardState>;
+    final ref = this.ref as $Ref<NoticesState, NoticesState>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<NoticesBoardState, NoticesBoardState>,
-              NoticesBoardState,
+              AnyNotifier<NoticesState, NoticesState>,
+              NoticesState,
               Object?,
               Object?
             >;

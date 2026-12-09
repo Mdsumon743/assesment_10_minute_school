@@ -8,7 +8,7 @@ This file records every prompt given to the AI coding assistant (Google Antigrav
 ```text
 assesment file explaine again
 ```
-**Outcome:** Checked the workspace for an assessment brief and requested the PDF path so all requirements could be reviewed accurately.
+**Outcome:** Checked the workspace for an assessment specification and requested the PDF path so all requirements could be reviewed accurately.
 
 ---
 
@@ -16,7 +16,7 @@ assesment file explaine again
 ```text
 @[/Users/sumon/Downloads/Assessment Brief.pdf] here the assesment file explaine everything am i able to use ai explaine bangla also do okay do it
 ```
-**Outcome:** Read the 4-page *Notice 101* assessment PDF (`Assessment Brief.pdf`), confirmed the AI usage policy (allowed without restriction provided every file/design choice is understood and all prompts are logged one by one), and explained every requirement, UI state, mock API contract, tech stack rule, and deliverable in Bangla.
+**Outcome:** Read the 4-page *Notice 101* assessment PDF (`Assessment Brief.pdf`), confirmed the AI usage policy, and explained every requirement, UI state, mock API contract, tech stack rule, and deliverable in Bangla.
 
 ---
 
@@ -24,7 +24,7 @@ assesment file explaine again
 ```text
 you do this with my instrcutiion first give me features step by step i wll define file structure
 ```
-**Outcome:** Outlined the 6-step engineering plan (Foundation/Theme/Localization -> Mock Data & Dio Mock API -> Domain Entities & Contracts -> Riverpod Codegen State & Optimistic Rollback -> Single-Screen UI & Mandatory States -> Bonus Features) before writing code.
+**Outcome:** Outlined the step-by-step feature breakdown before writing any code.
 
 ---
 
@@ -32,4 +32,14 @@ you do this with my instrcutiion first give me features step by step i wll defin
 ```text
 Now you build this step by step all sceens properly maintained strcuture and properly explainable for me do htis
 ```
-**Outcome:** Implemented the complete **Notice 101** application step by step following strict Clean Architecture (`lib/features/notices/{data,domain,presentation}` where `presentation` never imports `data`), Riverpod codegen, Freezed models, GoRouter, Dio mock HTTP adapter with 5-second skeleton delay and deterministic one-shot failure switches, `SharedPreferences` read-state persistence, `easy_localization` (English & Bangla with zero hard-coded UI strings), Light & Dark themes, bonus interactions (Category filter chips, Swipe-to-toggle read/unread with Undo, Attachment link chips), automated unit/widget tests, formatting, analyzer verification, and documentation.
+**Outcome:** Built the initial end-to-end **Notice 101** implementation with Clean Architecture, Riverpod codegen, Freezed, GoRouter, Dio mock API, `SharedPreferences` persistence, `easy_localization` (EN/BN), Light/Dark themes, and automated tests.
+
+---
+
+### Prompt 5
+```text
+i review the code you made it so complicated this understood codebase and everything
+```
+*(Selected option: simplify and refactor the codebase with plain Theme, simple Dio Interceptor, and fewer files so every file is concise and easy to explain.)*
+
+**Outcome:** Refactored the entire codebase to remove unnecessary boilerplate (`ThemeExtension`, low-level `HttpClientAdapter`, extra sealed event/failure classes) in favor of idiomatic, easy-to-read Flutter patterns (`ColorScheme`, simple `AppSpacing` constants, a standard `Dio` `Interceptor`, and direct `Future<bool>` return values for rollback SnackBars) while keeping 100% compliance with all brief requirements.

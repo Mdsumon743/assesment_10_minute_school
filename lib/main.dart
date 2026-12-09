@@ -6,23 +6,23 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'core/const/app_constants.dart';
 import 'core/network_call/dio_client.dart';
-import 'features/notices/data/datasources/mock_notice_http_adapter.dart';
+import 'features/notices/data/datasources/mock_notice_interceptor.dart';
 import 'features/notices/data/datasources/notice_local_storage.dart';
 import 'features/notices/data/repositories/notice_repository_impl.dart';
-import 'features/notices/domain/providers/notice_domain_providers.dart';
+import 'features/notices/domain/repositories/notice_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await EasyLocalization.ensureInitialized();
   EasyLocalization.logger.enableLevels = const [];
 
-  final sharedPreferences = await SharedPreferences.getInstance();
-  final localStorage = NoticeLocalStorage(sharedPreferences);
-  final mockAdapter = MockNoticeHttpAdapter(localStorage: localStorage);
-  final dio = DioClient.create(adapter: mockAdapter);
-  final noticeRepository = NoticeRepositoryImpl(
+  final prefs = await SharedPreferences.getInstance();
+  final storage = NoticeLocalStorage(prefs);
+  final mockInterceptor = MockNoticeInterceptor(localStorage: storage);
+  final dio = DioClient.create(mockInterceptor: mockInterceptor);
+  final repository = NoticeRepositoryImpl(
     dio: dio,
-    mockAdapter: mockAdapter,
+    mockInterceptor: mockInterceptor,
   );
 
   runApp(
@@ -33,10 +33,7 @@ Future<void> main() async {
       startLocale: AppConstants.englishLocale,
       useOnlyLangCode: true,
       child: ProviderScope(
-        overrides: [
-          noticeRepositoryProvider.overrideWithValue(noticeRepository),
-          mockDebugControlProvider.overrideWithValue(mockAdapter),
-        ],
+        overrides: [noticeRepositoryProvider.overrideWithValue(repository)],
         child: const NoticeBoardApp(),
       ),
     ),

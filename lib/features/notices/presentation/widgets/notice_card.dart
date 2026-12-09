@@ -12,354 +12,214 @@ class NoticeCard extends StatelessWidget {
     super.key,
     required this.notice,
     required this.isExpanded,
-    required this.isSaving,
+    required this.isBusy,
     required this.onTap,
-    required this.onSwipeToggleRead,
+    required this.onSwipe,
   });
 
   final Notice notice;
   final bool isExpanded;
-  final bool isSaving;
+  final bool isBusy;
   final VoidCallback onTap;
-  final Future<void> Function() onSwipeToggleRead;
+  final Future<void> Function() onSwipe;
 
-  IconData _categoryIcon(NoticeCategory category) {
-    return switch (category) {
-      NoticeCategory.exams => Icons.campaign_rounded,
-      NoticeCategory.classes => Icons.videocam_rounded,
-      NoticeCategory.general => Icons.description_rounded,
-    };
-  }
+  IconData _iconFor(NoticeCategory category) => switch (category) {
+    NoticeCategory.exams => Icons.campaign_rounded,
+    NoticeCategory.classes => Icons.videocam_rounded,
+    NoticeCategory.general => Icons.description_rounded,
+  };
 
-  Future<void> _openAttachment(BuildContext context, String rawUrl) async {
-    final uri = Uri.tryParse(rawUrl);
-    if (uri != null) {
-      final launched = await launchUrl(
-        uri,
-        mode: LaunchMode.externalApplication,
-      );
-      if (launched) return;
+  Future<void> _openLink(BuildContext context, String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri != null &&
+        await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      return;
     }
-
-    await Clipboard.setData(ClipboardData(text: rawUrl));
+    await Clipboard.setData(ClipboardData(text: url));
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            context.tr(
-              'attachment_copied',
-              namedArgs: <String, String>{'url': rawUrl},
-            ),
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          context.tr(
+            'attachment_copied',
+            namedArgs: <String, String>{'url': url},
           ),
         ),
-      );
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final spacing = context.spacing;
-    final semantic = context.noticeColors;
-    final colorScheme = Theme.of(context).colorScheme;
-    final langCode = context.locale.languageCode;
+    final scheme = Theme.of(context).colorScheme;
+    final lang = context.locale.languageCode;
     final isUnread = !notice.isRead;
 
-    final formattedTime = TimeFormatter.formatPublishedTime(
+    final timeLabel = TimeFormatter.formatPublishedTime(
       notice.publishedAt,
-      langCode,
+      lang,
     );
     final categoryLabel = context.tr(notice.category.translationKey);
 
     return Dismissible(
-      key: ValueKey<String>('dismissible_${notice.id}'),
-      direction: isSaving ? DismissDirection.none : DismissDirection.horizontal,
+      key: ValueKey<String>('swipe_${notice.id}'),
+      direction: isBusy ? DismissDirection.none : DismissDirection.horizontal,
       confirmDismiss: (_) async {
-        await onSwipeToggleRead();
-        return false;
+        await onSwipe();
+        return false; // Keep card in list while toggling status
       },
-      background: _SwipeActionBackground(
+      background: Container(
         alignment: Alignment.centerLeft,
-        isMarkingRead: isUnread,
-      ),
-      secondaryBackground: _SwipeActionBackground(
-        alignment: Alignment.centerRight,
-        isMarkingRead: isUnread,
-      ),
-      child: AnimatedContainer(
-        key: ValueKey<String>('notice_card_${notice.id}'),
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
         decoration: BoxDecoration(
-          color: isUnread ? semantic.unreadCardBg : semantic.readCardBg,
-          borderRadius: BorderRadius.circular(spacing.radiusMd),
-          border: Border.all(
-            color: isUnread ? semantic.unreadBorder : semantic.readBorder,
-            width: isUnread ? 1.3 : 1.0,
-          ),
-          boxShadow: isUnread
-              ? <BoxShadow>[
-                  BoxShadow(
-                    color: colorScheme.primary.withValues(alpha: 0.06),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ]
-              : const <BoxShadow>[],
+          color: scheme.primaryContainer,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(spacing.radiusMd),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: onTap,
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    // Structural non-colour unread cue: solid accent bar on unread items.
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      width: isUnread ? 4.0 : 0.0,
-                      color: colorScheme.primary,
-                    ),
-                    Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.all(spacing.md),
+        child: Icon(
+          isUnread
+              ? Icons.mark_email_read_rounded
+              : Icons.mark_email_unread_rounded,
+          color: scheme.primary,
+        ),
+      ),
+      child: Opacity(
+        // Read notices gently fade back; unread items stand out clearly.
+        opacity: isUnread || isExpanded ? 1.0 : 0.68,
+        child: Material(
+          key: ValueKey<String>('notice_card_${notice.id}'),
+          color: scheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            side: BorderSide(
+              color: isUnread
+                  ? scheme.primary.withValues(alpha: 0.45)
+                  : scheme.outline,
+              width: isUnread ? 1.3 : 1,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Container(
+              // Non-colour unread cue: left accent bar + bold title + "New" pill.
+              decoration: BoxDecoration(
+                border: isUnread
+                    ? Border(left: BorderSide(color: scheme.primary, width: 4))
+                    : null,
+              ),
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: isUnread
+                              ? scheme.primaryContainer
+                              : scheme.outline.withValues(alpha: 0.4),
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.radiusSm,
+                          ),
+                        ),
+                        child: Icon(
+                          _iconFor(notice.category),
+                          size: 21,
+                          color: isUnread
+                              ? scheme.primary
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Container(
-                                  width: 44,
-                                  height: 44,
-                                  decoration: BoxDecoration(
-                                    color: isUnread
-                                        ? semantic.unreadIconBg
-                                        : semantic.readIconBg,
-                                    borderRadius: BorderRadius.circular(
-                                      spacing.radiusSm,
-                                    ),
+                            Text(
+                              notice.localizedTitle(lang),
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(
+                                    fontWeight: isUnread
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
                                   ),
-                                  child: Icon(
-                                    _categoryIcon(notice.category),
-                                    size: 22,
-                                    color: isUnread
-                                        ? semantic.unreadIconFg
-                                        : semantic.readIconFg,
-                                  ),
-                                ),
-                                SizedBox(width: spacing.sm),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: <Widget>[
-                                      Text(
-                                        notice.localizedTitle(langCode),
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleMedium
-                                            ?.copyWith(
-                                              fontWeight: isUnread
-                                                  ? FontWeight.w700
-                                                  : FontWeight.w500,
-                                              color: isUnread
-                                                  ? semantic.unreadTitle
-                                                  : semantic.readTitle,
-                                              height: 1.28,
-                                            ),
-                                      ),
-                                      SizedBox(height: spacing.xxs),
-                                      Text(
-                                        '$formattedTime · $categoryLabel',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall
-                                            ?.copyWith(
-                                              color: isUnread
-                                                  ? semantic.subtitleText
-                                                  : semantic.readTitle,
-                                              fontWeight: isUnread
-                                                  ? FontWeight.w500
-                                                  : FontWeight.w400,
-                                            ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                SizedBox(width: spacing.xs),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: <Widget>[
-                                    if (isUnread)
-                                      Container(
-                                        key: ValueKey<String>(
-                                          'new_badge_${notice.id}',
-                                        ),
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: spacing.xs,
-                                          vertical: 2,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: semantic.unreadIconBg,
-                                          borderRadius: BorderRadius.circular(
-                                            spacing.radiusPill,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          context.tr('new_badge'),
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .labelSmall
-                                              ?.copyWith(
-                                                color: colorScheme.primary,
-                                                fontWeight: FontWeight.w800,
-                                              ),
-                                        ),
-                                      ),
-                                    SizedBox(
-                                      height: isUnread ? spacing.xxs : 0,
-                                    ),
-                                    AnimatedRotation(
-                                      turns: isExpanded ? 0.5 : 0.0,
-                                      duration: const Duration(
-                                        milliseconds: 200,
-                                      ),
-                                      child: Icon(
-                                        Icons.keyboard_arrow_down_rounded,
-                                        size: 20,
-                                        color: semantic.subtitleText,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
                             ),
-                            AnimatedSize(
-                              duration: const Duration(milliseconds: 220),
-                              curve: Curves.easeOutCubic,
-                              alignment: Alignment.topCenter,
-                              child: isExpanded
-                                  ? Padding(
-                                      key: ValueKey<String>(
-                                        'expanded_body_${notice.id}',
-                                      ),
-                                      padding: EdgeInsets.only(top: spacing.sm),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: <Widget>[
-                                          Divider(
-                                            height: 1,
-                                            color: semantic.readBorder,
-                                          ),
-                                          SizedBox(height: spacing.sm),
-                                          Text(
-                                            notice.localizedBody(langCode),
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .bodyMedium
-                                                ?.copyWith(
-                                                  color: semantic.bodyText,
-                                                  height: 1.5,
-                                                ),
-                                          ),
-                                          if (notice.hasAttachment) ...<Widget>[
-                                            SizedBox(height: spacing.sm),
-                                            ActionChip(
-                                              key: ValueKey<String>(
-                                                'attachment_chip_${notice.id}',
-                                              ),
-                                              avatar: Icon(
-                                                Icons.attach_file_rounded,
-                                                size: 16,
-                                                color: colorScheme.primary,
-                                              ),
-                                              label: Text(
-                                                context.tr('attachment_open'),
-                                                style: TextStyle(
-                                                  color: colorScheme.primary,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
-                                              ),
-                                              backgroundColor:
-                                                  semantic.unreadIconBg,
-                                              side: BorderSide(
-                                                color: semantic.unreadBorder,
-                                              ),
-                                              shape: const StadiumBorder(),
-                                              onPressed: () => _openAttachment(
-                                                context,
-                                                notice.attachmentUrl!,
-                                              ),
-                                            ),
-                                          ],
-                                        ],
-                                      ),
-                                    )
-                                  : const SizedBox.shrink(),
+                            const SizedBox(height: AppSpacing.xxs),
+                            Text(
+                              '$timeLabel · $categoryLabel',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: scheme.onSurfaceVariant),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                      if (isUnread)
+                        Container(
+                          key: ValueKey<String>('new_badge_${notice.id}'),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.xs,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: scheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(
+                            context.tr('new_badge'),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: scheme.primary,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 200),
+                    alignment: Alignment.topCenter,
+                    child: isExpanded
+                        ? Padding(
+                            key: ValueKey<String>('expanded_body_${notice.id}'),
+                            padding: const EdgeInsets.only(top: AppSpacing.sm),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Divider(color: scheme.outline),
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(
+                                  notice.localizedBody(lang),
+                                  style: Theme.of(context).textTheme.bodyMedium
+                                      ?.copyWith(height: 1.5),
+                                ),
+                                if (notice.hasAttachment) ...<Widget>[
+                                  const SizedBox(height: AppSpacing.sm),
+                                  ActionChip(
+                                    avatar: Icon(
+                                      Icons.attach_file_rounded,
+                                      size: 16,
+                                      color: scheme.primary,
+                                    ),
+                                    label: Text(context.tr('attachment_open')),
+                                    onPressed: () => _openLink(
+                                      context,
+                                      notice.attachmentUrl!,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ],
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _SwipeActionBackground extends StatelessWidget {
-  const _SwipeActionBackground({
-    required this.alignment,
-    required this.isMarkingRead,
-  });
-
-  final Alignment alignment;
-  final bool isMarkingRead;
-
-  @override
-  Widget build(BuildContext context) {
-    final spacing = context.spacing;
-    final colorScheme = Theme.of(context).colorScheme;
-    final semantic = context.noticeColors;
-
-    return Container(
-      alignment: alignment,
-      padding: EdgeInsets.symmetric(horizontal: spacing.lg),
-      decoration: BoxDecoration(
-        color: semantic.unreadIconBg,
-        borderRadius: BorderRadius.circular(spacing.radiusMd),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(
-            isMarkingRead
-                ? Icons.mark_email_read_rounded
-                : Icons.mark_email_unread_rounded,
-            color: colorScheme.primary,
-            size: 20,
-          ),
-          SizedBox(width: spacing.xs),
-          Text(
-            context.tr(
-              isMarkingRead ? 'swipe_action_read' : 'swipe_action_unread',
-            ),
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: colorScheme.primary,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
       ),
     );
   }

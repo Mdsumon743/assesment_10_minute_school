@@ -2,159 +2,185 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/utils/app_spacing.dart';
 import '../../../../core/theme/theme_mode_controller.dart';
-import '../controllers/debug_switch_controller.dart';
+import '../../../../core/utils/app_spacing.dart';
+import '../../../../core/utils/time_formatter.dart';
+import '../../domain/entities/notice.dart';
+import '../../domain/repositories/notice_repository.dart';
 import '../controllers/notices_controller.dart';
-import '../controllers/notices_state.dart';
-import '../widgets/debug_panel_sheet.dart';
-import '../widgets/filter_chips_bar.dart';
 import '../widgets/notice_card.dart';
-import '../widgets/notice_empty_view.dart';
-import '../widgets/notice_error_view.dart';
-import '../widgets/notice_skeleton_list.dart';
+import '../widgets/notice_state_views.dart';
 
 class NoticesScreen extends ConsumerWidget {
   const NoticesScreen({super.key});
 
-  void _openDebugSheet(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: false,
-      builder: (_) => const DebugPanelSheet(),
-    );
+  void _showRollbackSnackBar(
+    BuildContext context, {
+    required Future<void> Function() onRetry,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            context.tr('save_failed_read'),
+            style: const TextStyle(color: Colors.white),
+          ),
+          action: SnackBarAction(
+            label: context.tr('retry_upper'),
+            textColor: scheme.primary,
+            onPressed: onRetry,
+          ),
+        ),
+      );
   }
 
-  void _showFeedbackSnackBar(
-    BuildContext context,
-    WidgetRef ref,
-    NoticeFeedbackEvent event,
-  ) {
-    final semantic = context.noticeColors;
-    final colorScheme = Theme.of(context).colorScheme;
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
+  void _showSwipeUndoSnackBar(
+    BuildContext context, {
+    required bool markedRead,
+    required Future<void> Function() onUndo,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final key = markedRead ? 'swiped_marked_read' : 'swiped_marked_unread';
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            context.tr(key),
+            style: const TextStyle(color: Colors.white),
+          ),
+          action: SnackBarAction(
+            label: context.tr('undo_upper'),
+            textColor: scheme.primary,
+            onPressed: onUndo,
+          ),
+        ),
+      );
+  }
 
-    switch (event) {
-      case SaveFailedFeedbackEvent(:final messageKey, :final retryAction):
-        messenger.showSnackBar(
-          SnackBar(
-            key: const ValueKey<String>('rollback_snackbar'),
-            backgroundColor: semantic.snackbarBg,
-            duration: const Duration(seconds: 5),
-            content: Text(
-              context.tr(messageKey),
-              style: TextStyle(
-                color: semantic.snackbarFg,
-                fontWeight: FontWeight.w500,
+  void _openDebugSheet(BuildContext context, WidgetRef ref) {
+    final repo = ref.read(noticeRepositoryProvider);
+    final controller = ref.read(noticesControllerProvider.notifier);
+
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      context.tr('debug_title'),
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(context.tr('debug_fail_next_load')),
+                      value: repo.failNextLoadOnce,
+                      onChanged: (v) =>
+                          setSheetState(() => repo.failNextLoadOnce = v),
+                    ),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(context.tr('debug_fail_next_save')),
+                      value: repo.failNextSaveOnce,
+                      onChanged: (v) =>
+                          setSheetState(() => repo.failNextSaveOnce = v),
+                    ),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(context.tr('debug_simulate_empty')),
+                      value: repo.simulateEmpty,
+                      onChanged: (v) =>
+                          setSheetState(() => repo.simulateEmpty = v),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      children: <Widget>[
+                        OutlinedButton(
+                          key: const ValueKey<String>(
+                            'debug_reload_now_button',
+                          ),
+                          onPressed: () {
+                            Navigator.pop(context);
+                            controller.loadNotices();
+                          },
+                          child: Text(context.tr('debug_reload_now')),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            Navigator.pop(context);
+                            controller.resetDemoData();
+                          },
+                          child: Text(context.tr('debug_reset_read')),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-            action: SnackBarAction(
-              label: context.tr('retry_upper'),
-              textColor: colorScheme.primary,
-              onPressed: () {
-                ref
-                    .read(noticesControllerProvider.notifier)
-                    .retryFailedSave(retryAction);
-              },
-            ),
-          ),
+            );
+          },
         );
-      case StatusSwipedFeedbackEvent(
-        :final messageKey,
-        :final noticeId,
-        :final previousIsRead,
-      ):
-        messenger.showSnackBar(
-          SnackBar(
-            key: const ValueKey<String>('swipe_undo_snackbar'),
-            backgroundColor: semantic.snackbarBg,
-            duration: const Duration(seconds: 4),
-            content: Text(
-              context.tr(messageKey),
-              style: TextStyle(
-                color: semantic.snackbarFg,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            action: SnackBarAction(
-              label: context.tr('undo_upper'),
-              textColor: colorScheme.primary,
-              onPressed: () {
-                ref
-                    .read(noticesControllerProvider.notifier)
-                    .undoSwipeStatus(
-                      noticeId: noticeId,
-                      previousIsRead: previousIsRead,
-                    );
-              },
-            ),
-          ),
-        );
-    }
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.listen<NoticesBoardState>(noticesControllerProvider, (previous, next) {
-      final nextEvent = next.feedbackEvent;
-      final prevEventId = previous?.feedbackEvent?.eventId;
-      if (nextEvent != null && nextEvent.eventId != prevEventId) {
-        _showFeedbackSnackBar(context, ref, nextEvent);
-      }
-    });
-
-    final boardState = ref.watch(noticesControllerProvider);
-    final debugConfig = ref.watch(debugSwitchControllerProvider);
+    final state = ref.watch(noticesControllerProvider);
     final controller = ref.read(noticesControllerProvider.notifier);
-
-    final spacing = context.spacing;
-    final semantic = context.noticeColors;
-    final colorScheme = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     final brightness = Theme.of(context).brightness;
+    final lang = context.locale.languageCode;
 
-    final showControlsAndFilters =
-        !boardState.isInitialLoading && boardState.loadError == null;
-
-    final armedLabels = <String>[
-      if (debugConfig.failNextLoadOnce) context.tr('debug_fail_next_load'),
-      if (debugConfig.failNextSaveOnce) context.tr('debug_fail_next_save'),
-      if (debugConfig.simulateEmptyResponse) context.tr('debug_simulate_empty'),
-    ];
+    final showTopControls =
+        !state.isLoading && !state.hasError && state.notices.isNotEmpty;
 
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: spacing.md),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              SizedBox(height: spacing.sm),
-              // Top utility row: Language toggle, Theme toggle, Debug switch
+              const SizedBox(height: AppSpacing.sm),
+              // Header row: Title + Mark all read + Language / Theme / Debug
               Row(
                 children: <Widget>[
                   Expanded(
                     child: Text(
                       context.tr('app_title'),
                       style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: semantic.unreadTitle,
-                            letterSpacing: -0.3,
-                          ),
+                          ?.copyWith(fontWeight: FontWeight.w800),
                     ),
                   ),
-                  if (showControlsAndFilters && boardState.notices.isNotEmpty)
+                  if (showTopControls)
                     TextButton(
                       key: const ValueKey<String>('mark_all_read_button'),
-                      onPressed: boardState.canMarkAllRead
-                          ? controller.markAllAsRead
+                      onPressed: state.canMarkAllRead
+                          ? () async {
+                              final ok = await controller.markAllAsRead();
+                              if (!ok && context.mounted) {
+                                _showRollbackSnackBar(
+                                  context,
+                                  onRetry: () async {
+                                    await controller.markAllAsRead();
+                                  },
+                                );
+                              }
+                            }
                           : null,
-                      style: TextButton.styleFrom(
-                        foregroundColor: colorScheme.primary,
-                        padding: EdgeInsets.symmetric(horizontal: spacing.xs),
-                      ),
                       child: Text(
                         context.tr('mark_all_read'),
                         style: const TextStyle(fontWeight: FontWeight.w700),
@@ -165,26 +191,16 @@ class NoticesScreen extends ConsumerWidget {
                     tooltip: context.tr('tooltip_language'),
                     visualDensity: VisualDensity.compact,
                     onPressed: () {
-                      final nextLocale = context.locale.languageCode == 'bn'
+                      final next = lang == 'bn'
                           ? const Locale('en')
                           : const Locale('bn');
-                      context.setLocale(nextLocale);
+                      context.setLocale(next);
                     },
-                    icon: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: spacing.xs,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: semantic.unreadIconBg,
-                        borderRadius: BorderRadius.circular(spacing.radiusPill),
-                      ),
-                      child: Text(
-                        context.tr('language_short'),
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: colorScheme.primary,
-                          fontWeight: FontWeight.w800,
-                        ),
+                    icon: Text(
+                      context.tr('language_short'),
+                      style: TextStyle(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
@@ -192,98 +208,31 @@ class NoticesScreen extends ConsumerWidget {
                     key: const ValueKey<String>('theme_toggle_button'),
                     tooltip: context.tr('tooltip_theme'),
                     visualDensity: VisualDensity.compact,
-                    onPressed: () {
-                      ref
-                          .read(themeModeControllerProvider.notifier)
-                          .toggle(brightness);
-                    },
+                    onPressed: () => ref
+                        .read(themeModeControllerProvider.notifier)
+                        .toggle(brightness),
                     icon: Icon(
                       brightness == Brightness.dark
                           ? Icons.light_mode_rounded
                           : Icons.dark_mode_outlined,
                       size: 20,
-                      color: semantic.subtitleText,
                     ),
                   ),
                   IconButton(
                     key: const ValueKey<String>('debug_panel_button'),
                     tooltip: context.tr('tooltip_debug'),
                     visualDensity: VisualDensity.compact,
-                    onPressed: () => _openDebugSheet(context),
-                    icon: Badge(
-                      isLabelVisible: debugConfig.hasArmedCondition,
-                      backgroundColor: colorScheme.error,
-                      child: Icon(
-                        Icons.bug_report_outlined,
-                        size: 20,
-                        color: debugConfig.hasArmedCondition
-                            ? colorScheme.error
-                            : semantic.subtitleText,
-                      ),
-                    ),
+                    onPressed: () => _openDebugSheet(context, ref),
+                    icon: const Icon(Icons.bug_report_outlined, size: 20),
                   ),
                 ],
               ),
-              if (armedLabels.isNotEmpty) ...<Widget>[
-                SizedBox(height: spacing.xs),
-                InkWell(
-                  borderRadius: BorderRadius.circular(spacing.radiusSm),
-                  onTap: () => _openDebugSheet(context),
-                  child: Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: spacing.sm,
-                      vertical: spacing.xs,
-                    ),
-                    decoration: BoxDecoration(
-                      color: semantic.errorTint,
-                      borderRadius: BorderRadius.circular(spacing.radiusSm),
-                    ),
-                    child: Row(
-                      children: <Widget>[
-                        Icon(
-                          Icons.science_outlined,
-                          size: 16,
-                          color: colorScheme.error,
-                        ),
-                        SizedBox(width: spacing.xs),
-                        Expanded(
-                          child: Text(
-                            context.tr(
-                              'debug_armed_banner',
-                              namedArgs: <String, String>{
-                                'items': armedLabels.join(', '),
-                              },
-                            ),
-                            style: Theme.of(context).textTheme.labelMedium
-                                ?.copyWith(
-                                  color: colorScheme.error,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              if (showTopControls) ...<Widget>[
+                const SizedBox(height: AppSpacing.xs),
+                _buildFilterChips(context, state, controller, lang),
               ],
-              if (showControlsAndFilters &&
-                  boardState.notices.isNotEmpty) ...<Widget>[
-                SizedBox(height: spacing.sm),
-                FilterChipsBar(
-                  activeFilter: boardState.activeFilter,
-                  unreadCount: boardState.unreadCount,
-                  onSelectFilter: controller.selectFilter,
-                ),
-              ],
-              SizedBox(height: spacing.sm),
-              Expanded(
-                child: _buildBody(
-                  context: context,
-                  boardState: boardState,
-                  controller: controller,
-                ),
-              ),
+              const SizedBox(height: AppSpacing.sm),
+              Expanded(child: _buildBody(context, state, controller)),
             ],
           ),
         ),
@@ -291,51 +240,156 @@ class NoticesScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildBody({
-    required BuildContext context,
-    required NoticesBoardState boardState,
-    required NoticesController controller,
-  }) {
-    final spacing = context.spacing;
+  Widget _buildFilterChips(
+    BuildContext context,
+    NoticesState state,
+    NoticesController controller,
+    String lang,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
 
-    if (boardState.isInitialLoading) {
+    return Wrap(
+      spacing: AppSpacing.xs,
+      runSpacing: AppSpacing.xs,
+      children: NoticeFilter.values.map((filter) {
+        final selected = state.activeFilter == filter;
+        final showBadge =
+            filter == NoticeFilter.unread && state.unreadCount > 0;
+        final countLabel = TimeFormatter.localizeDigits(
+          '${state.unreadCount}',
+          lang,
+        );
+
+        return ChoiceChip(
+          key: ValueKey<String>('filter_chip_${filter.name}'),
+          showCheckmark: false,
+          shape: const StadiumBorder(),
+          selectedColor: scheme.primary,
+          backgroundColor: scheme.surface,
+          side: BorderSide(color: selected ? scheme.primary : scheme.outline),
+          selected: selected,
+          onSelected: (_) => controller.selectFilter(filter),
+          label: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                context.tr(filter.translationKey),
+                style: TextStyle(
+                  color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+              if (showBadge) ...<Widget>[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? scheme.onPrimary
+                        : scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    countLabel,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: scheme.primary,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildBody(
+    BuildContext context,
+    NoticesState state,
+    NoticesController controller,
+  ) {
+    if (state.isLoading) {
       return const NoticeSkeletonList();
     }
 
-    if (boardState.loadError != null) {
-      return NoticeErrorView(onRetry: controller.loadInitialNotices);
+    if (state.hasError) {
+      return NoticeErrorView(onRetry: controller.loadNotices);
     }
 
-    final visibleNotices = boardState.filteredNotices;
+    final items = state.visibleNotices;
 
     return RefreshIndicator(
-      color: Theme.of(context).colorScheme.primary,
-      onRefresh: controller.refreshNotices,
-      child: visibleNotices.isEmpty
+      onRefresh: () => controller.loadNotices(showSkeleton: false),
+      child: items.isEmpty
           ? NoticeEmptyView(
-              activeFilter: boardState.activeFilter,
-              hasAnyNoticesAtAll: boardState.notices.isNotEmpty,
+              activeFilter: state.activeFilter,
+              hasAnyNotices: state.notices.isNotEmpty,
             )
           : ListView.separated(
               key: const ValueKey<String>('notices_list_view'),
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.only(top: spacing.xxs, bottom: spacing.xl),
-              itemCount: visibleNotices.length,
-              separatorBuilder: (_, _) => SizedBox(height: spacing.sm),
+              padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+              itemCount: items.length,
+              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
               itemBuilder: (context, index) {
-                final notice = visibleNotices[index];
-                final isExpanded = boardState.expandedNoticeId == notice.id;
-                final isSaving =
-                    boardState.isMarkingAllRead ||
-                    boardState.pendingNoticeIds.contains(notice.id);
+                final notice = items[index];
+                final isBusy =
+                    state.isMarkingAll || state.savingIds.contains(notice.id);
 
                 return NoticeCard(
                   notice: notice,
-                  isExpanded: isExpanded,
-                  isSaving: isSaving,
-                  onTap: () => controller.onNoticeTapped(notice.id),
-                  onSwipeToggleRead: () =>
-                      controller.toggleReadBySwipe(notice.id),
+                  isExpanded: state.expandedId == notice.id,
+                  isBusy: isBusy,
+                  onTap: () async {
+                    final ok = await controller.onCardTapped(notice.id);
+                    if (!ok && context.mounted) {
+                      _showRollbackSnackBar(
+                        context,
+                        onRetry: () async {
+                          await controller.setReadStatus(
+                            notice.id,
+                            isRead: true,
+                          );
+                        },
+                      );
+                    }
+                  },
+                  onSwipe: () async {
+                    final nextRead = !notice.isRead;
+                    final ok = await controller.setReadStatus(
+                      notice.id,
+                      isRead: nextRead,
+                    );
+                    if (!context.mounted) return;
+                    if (ok) {
+                      _showSwipeUndoSnackBar(
+                        context,
+                        markedRead: nextRead,
+                        onUndo: () async {
+                          await controller.setReadStatus(
+                            notice.id,
+                            isRead: !nextRead,
+                          );
+                        },
+                      );
+                    } else {
+                      _showRollbackSnackBar(
+                        context,
+                        onRetry: () async {
+                          await controller.setReadStatus(
+                            notice.id,
+                            isRead: nextRead,
+                          );
+                        },
+                      );
+                    }
+                  },
                 );
               },
             ),

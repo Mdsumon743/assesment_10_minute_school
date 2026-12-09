@@ -1,333 +1,182 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../domain/entities/notice.dart';
-import '../../domain/entities/notice_failure.dart';
-import '../../domain/providers/notice_domain_providers.dart';
-import 'notices_state.dart';
+import '../../domain/repositories/notice_repository.dart';
 
+part 'notices_controller.freezed.dart';
 part 'notices_controller.g.dart';
+
+@freezed
+abstract class NoticesState with _$NoticesState {
+  const NoticesState._();
+
+  const factory NoticesState({
+    @Default(true) bool isLoading,
+    @Default(false) bool hasError,
+    @Default(<Notice>[]) List<Notice> notices,
+    @Default(NoticeFilter.all) NoticeFilter activeFilter,
+    String? expandedId,
+    @Default(<String>{}) Set<String> savingIds,
+    @Default(false) bool isMarkingAll,
+  }) = _NoticesState;
+
+  int get unreadCount => notices.where((n) => !n.isRead).length;
+
+  bool get canMarkAllRead =>
+      unreadCount > 0 && !isMarkingAll && !isLoading && !hasError;
+
+  List<Notice> get visibleNotices {
+    return switch (activeFilter) {
+      NoticeFilter.all => notices,
+      // Keep an expanded item visible in Unread tab until collapsed.
+      NoticeFilter.unread =>
+        notices.where((n) => !n.isRead || n.id == expandedId).toList(),
+      NoticeFilter.exams || NoticeFilter.classes || NoticeFilter.general =>
+        notices
+            .where((n) => n.category == activeFilter.matchingCategory)
+            .toList(),
+    };
+  }
+}
 
 @riverpod
 class NoticesController extends _$NoticesController {
-  int _nextEventId = 1;
-
   @override
-  NoticesBoardState build() {
-    Future<void>.microtask(loadInitialNotices);
-    return const NoticesBoardState(isInitialLoading: true);
+  NoticesState build() {
+    Future<void>.microtask(loadNotices);
+    return const NoticesState(isLoading: true);
   }
 
-  /// Initial load or Retry from full-screen Error State (shows 5s skeletons).
-  Future<void> loadInitialNotices() async {
-    state = state.copyWith(
-      isInitialLoading: true,
-      isRefreshing: false,
-      loadError: null,
-      expandedNoticeId: null,
-    );
-
-    try {
-      final notices = await ref.read(noticeRepositoryProvider).getNotices();
-      if (!ref.mounted) return;
+  /// Loads notices from repository. Shows 5s skeleton when [showSkeleton] is true.
+  Future<void> loadNotices({bool showSkeleton = true}) async {
+    if (showSkeleton) {
       state = state.copyWith(
-        isInitialLoading: false,
-        notices: notices,
-        loadError: null,
-      );
-    } on NoticeFailure catch (failure) {
-      if (!ref.mounted) return;
-      state = state.copyWith(
-        isInitialLoading: false,
-        notices: const <Notice>[],
-        loadError: failure,
-      );
-    } on Object {
-      if (!ref.mounted) return;
-      state = state.copyWith(
-        isInitialLoading: false,
-        notices: const <Notice>[],
-        loadError: const NoticeFailure.loadFailed(),
+        isLoading: true,
+        hasError: false,
+        expandedId: null,
       );
     }
-  }
 
-  /// Pull-to-refresh handler. Shows Error State if refresh fails.
-  Future<void> refreshNotices() async {
-    if (state.isInitialLoading || state.isRefreshing) return;
-
-    state = state.copyWith(isRefreshing: true, loadError: null);
     try {
-      final notices = await ref.read(noticeRepositoryProvider).getNotices();
+      final list = await ref.read(noticeRepositoryProvider).getNotices();
       if (!ref.mounted) return;
-      state = state.copyWith(
-        isRefreshing: false,
-        notices: notices,
-        loadError: null,
-      );
-    } on NoticeFailure catch (failure) {
-      if (!ref.mounted) return;
-      state = state.copyWith(
-        isRefreshing: false,
-        notices: const <Notice>[],
-        loadError: failure,
-      );
+      state = state.copyWith(isLoading: false, hasError: false, notices: list);
     } on Object {
       if (!ref.mounted) return;
       state = state.copyWith(
-        isRefreshing: false,
+        isLoading: false,
+        hasError: true,
         notices: const <Notice>[],
-        loadError: const NoticeFailure.loadFailed(),
       );
     }
   }
 
   void selectFilter(NoticeFilter filter) {
-    if (state.activeFilter == filter) return;
-    state = state.copyWith(activeFilter: filter, expandedNoticeId: null);
+    state = state.copyWith(activeFilter: filter, expandedId: null);
   }
 
-  /// Expands or collapses a notice card in place.
-  /// If the notice is unread, marks it read optimistically right away and
-  /// decrements the unread badge count at once, with rollback on save failure.
-  Future<void> onNoticeTapped(String noticeId) async {
-    final isCurrentlyExpanded = state.expandedNoticeId == noticeId;
-    if (isCurrentlyExpanded) {
-      state = state.copyWith(expandedNoticeId: null);
-      return;
+  /// Expands or collapses a card in place.
+  /// If unread, marks it read immediately and returns `false` if save failed & rolled back.
+  Future<bool> onCardTapped(String id) async {
+    if (state.expandedId == id) {
+      state = state.copyWith(expandedId: null);
+      return true;
     }
 
-    state = state.copyWith(expandedNoticeId: noticeId);
+    state = state.copyWith(expandedId: id);
 
-    final index = state.notices.indexWhere((n) => n.id == noticeId);
-    if (index == -1) return;
+    final item = state.notices.where((n) => n.id == id).firstOrNull;
+    if (item == null || item.isRead) return true;
 
-    final target = state.notices[index];
-    if (target.isRead) return;
-
-    await markSingleAsRead(noticeId);
+    return setReadStatus(id, isRead: true);
   }
 
-  /// Optimistically marks a single notice read with double-tap protection and rollback.
-  Future<void> markSingleAsRead(String noticeId) async {
-    // Double-tap / concurrent save protection.
-    if (state.pendingNoticeIds.contains(noticeId) || state.isMarkingAllRead) {
-      return;
-    }
+  /// Optimistically updates one notice's read flag with double-tap guard and rollback.
+  Future<bool> setReadStatus(String id, {required bool isRead}) async {
+    if (state.savingIds.contains(id) || state.isMarkingAll) return true;
 
-    final index = state.notices.indexWhere((n) => n.id == noticeId);
-    if (index == -1) return;
+    final index = state.notices.indexWhere((n) => n.id == id);
+    if (index == -1) return true;
 
-    final originalNotice = state.notices[index];
-    if (originalNotice.isRead) return;
+    final previous = state.notices[index].isRead;
+    if (previous == isRead) return true;
 
-    final optimisticList = List<Notice>.of(state.notices);
-    optimisticList[index] = originalNotice.copyWith(isRead: true);
-
+    // 1. Optimistic UI update
+    final updated = List<Notice>.of(state.notices);
+    updated[index] = updated[index].copyWith(isRead: isRead);
     state = state.copyWith(
-      notices: optimisticList,
-      pendingNoticeIds: <String>{...state.pendingNoticeIds, noticeId},
+      notices: updated,
+      savingIds: <String>{...state.savingIds, id},
     );
 
+    // 2. Save to Mock API, or roll back on error
     try {
-      await ref.read(noticeRepositoryProvider).markAsRead(noticeId);
-      if (!ref.mounted) return;
-      final remainingPending = Set<String>.of(state.pendingNoticeIds)
-        ..remove(noticeId);
-      state = state.copyWith(pendingNoticeIds: remainingPending);
+      await ref
+          .read(noticeRepositoryProvider)
+          .setReadStatus(id, isRead: isRead);
+      if (ref.mounted) {
+        state = state.copyWith(
+          savingIds: Set<String>.of(state.savingIds)..remove(id),
+        );
+      }
+      return true;
     } on Object {
-      if (!ref.mounted) return;
-      _rollbackSingleNotice(
-        noticeId: noticeId,
-        revertIsRead: false,
-        messageKey: 'save_failed_read',
-        retryAction: NoticeRetryAction.markSingleRead(noticeId),
-      );
+      if (ref.mounted) {
+        final rolledBack = state.notices
+            .map((n) => n.id == id ? n.copyWith(isRead: previous) : n)
+            .toList();
+        state = state.copyWith(
+          notices: rolledBack,
+          savingIds: Set<String>.of(state.savingIds)..remove(id),
+        );
+      }
+      return false;
     }
   }
 
-  /// Optimistically marks all unread notices read, rolling back every affected
-  /// item if the mock save fails.
-  Future<void> markAllAsRead() async {
-    // Protect against double taps while a bulk save is already running.
-    if (state.isMarkingAllRead) return;
+  /// Optimistically marks all unread notices as read, with rollback on failure.
+  Future<bool> markAllAsRead() async {
+    if (state.isMarkingAll) return true;
 
-    final previouslyUnreadIds = state.notices
+    final unreadIds = state.notices
         .where((n) => !n.isRead)
         .map((n) => n.id)
         .toSet();
+    if (unreadIds.isEmpty) return true;
 
-    if (previouslyUnreadIds.isEmpty) return;
-
-    final optimisticList = state.notices
-        .map((n) => n.isRead ? n : n.copyWith(isRead: true))
-        .toList();
-
-    final previousExpanded = state.expandedNoticeId;
-
+    final prevExpanded = state.expandedId;
     state = state.copyWith(
-      notices: optimisticList,
-      isMarkingAllRead: true,
-      expandedNoticeId: state.activeFilter == NoticeFilter.unread
+      isMarkingAll: true,
+      expandedId: state.activeFilter == NoticeFilter.unread
           ? null
-          : previousExpanded,
+          : prevExpanded,
+      notices: state.notices.map((n) => n.copyWith(isRead: true)).toList(),
     );
 
     try {
       await ref.read(noticeRepositoryProvider).markAllAsRead();
-      if (!ref.mounted) return;
-      state = state.copyWith(isMarkingAllRead: false);
+      if (ref.mounted) state = state.copyWith(isMarkingAll: false);
+      return true;
     } on Object {
-      if (!ref.mounted) return;
-      final rolledBack = state.notices.map((notice) {
-        if (previouslyUnreadIds.contains(notice.id)) {
-          return notice.copyWith(isRead: false);
-        }
-        return notice;
-      }).toList();
-
-      state = state.copyWith(
-        notices: rolledBack,
-        isMarkingAllRead: false,
-        expandedNoticeId: previousExpanded,
-        feedbackEvent: NoticeFeedbackEvent.saveFailed(
-          eventId: _nextEventId++,
-          messageKey: 'save_failed_read',
-          retryAction: const NoticeRetryAction.markAllRead(),
-        ),
-      );
-    }
-  }
-
-  /// Bonus feature: Swipe to toggle read/unread status with Undo snackbar.
-  Future<void> toggleReadBySwipe(String noticeId) async {
-    if (state.pendingNoticeIds.contains(noticeId) || state.isMarkingAllRead) {
-      return;
-    }
-
-    final index = state.notices.indexWhere((n) => n.id == noticeId);
-    if (index == -1) return;
-
-    final current = state.notices[index];
-    final nextIsRead = !current.isRead;
-
-    await _setReadStatusOptimistically(
-      noticeId: noticeId,
-      targetIsRead: nextIsRead,
-      emitUndoBanner: true,
-    );
-  }
-
-  Future<void> undoSwipeStatus({
-    required String noticeId,
-    required bool previousIsRead,
-  }) async {
-    await _setReadStatusOptimistically(
-      noticeId: noticeId,
-      targetIsRead: previousIsRead,
-      emitUndoBanner: false,
-    );
-  }
-
-  Future<void> retryFailedSave(NoticeRetryAction action) async {
-    switch (action) {
-      case RetryMarkSingleRead(:final noticeId):
-        await markSingleAsRead(noticeId);
-      case RetryMarkAllRead():
-        await markAllAsRead();
-      case RetrySetStatus(:final noticeId, :final isRead):
-        await _setReadStatusOptimistically(
-          noticeId: noticeId,
-          targetIsRead: isRead,
-          emitUndoBanner: false,
+      if (ref.mounted) {
+        final rolledBack = state.notices
+            .map(
+              (n) => unreadIds.contains(n.id) ? n.copyWith(isRead: false) : n,
+            )
+            .toList();
+        state = state.copyWith(
+          isMarkingAll: false,
+          expandedId: prevExpanded,
+          notices: rolledBack,
         );
+      }
+      return false;
     }
   }
 
   Future<void> resetDemoData() async {
-    await ref.read(noticeRepositoryProvider).resetToInitialMockState();
-    if (!ref.mounted) return;
-    await loadInitialNotices();
-  }
-
-  Future<void> _setReadStatusOptimistically({
-    required String noticeId,
-    required bool targetIsRead,
-    required bool emitUndoBanner,
-  }) async {
-    if (state.pendingNoticeIds.contains(noticeId) || state.isMarkingAllRead) {
-      return;
-    }
-
-    final index = state.notices.indexWhere((n) => n.id == noticeId);
-    if (index == -1) return;
-
-    final previousIsRead = state.notices[index].isRead;
-    if (previousIsRead == targetIsRead) return;
-
-    final optimisticList = List<Notice>.of(state.notices);
-    optimisticList[index] = state.notices[index].copyWith(isRead: targetIsRead);
-
-    state = state.copyWith(
-      notices: optimisticList,
-      pendingNoticeIds: <String>{...state.pendingNoticeIds, noticeId},
-      feedbackEvent: emitUndoBanner
-          ? NoticeFeedbackEvent.statusSwiped(
-              eventId: _nextEventId++,
-              messageKey: targetIsRead
-                  ? 'swiped_marked_read'
-                  : 'swiped_marked_unread',
-              noticeId: noticeId,
-              previousIsRead: previousIsRead,
-            )
-          : state.feedbackEvent,
-    );
-
-    try {
-      await ref
-          .read(noticeRepositoryProvider)
-          .setReadStatus(noticeId: noticeId, isRead: targetIsRead);
-      if (!ref.mounted) return;
-      final remainingPending = Set<String>.of(state.pendingNoticeIds)
-        ..remove(noticeId);
-      state = state.copyWith(pendingNoticeIds: remainingPending);
-    } on Object {
-      if (!ref.mounted) return;
-      _rollbackSingleNotice(
-        noticeId: noticeId,
-        revertIsRead: previousIsRead,
-        messageKey: targetIsRead ? 'save_failed_read' : 'save_failed_status',
-        retryAction: NoticeRetryAction.setStatus(
-          noticeId: noticeId,
-          isRead: targetIsRead,
-        ),
-      );
-    }
-  }
-
-  void _rollbackSingleNotice({
-    required String noticeId,
-    required bool revertIsRead,
-    required String messageKey,
-    required NoticeRetryAction retryAction,
-  }) {
-    final remainingPending = Set<String>.of(state.pendingNoticeIds)
-      ..remove(noticeId);
-
-    final rolledBack = state.notices.map((notice) {
-      if (notice.id == noticeId) {
-        return notice.copyWith(isRead: revertIsRead);
-      }
-      return notice;
-    }).toList();
-
-    state = state.copyWith(
-      notices: rolledBack,
-      pendingNoticeIds: remainingPending,
-      feedbackEvent: NoticeFeedbackEvent.saveFailed(
-        eventId: _nextEventId++,
-        messageKey: messageKey,
-        retryAction: retryAction,
-      ),
-    );
+    await ref.read(noticeRepositoryProvider).resetDemoData();
+    if (ref.mounted) await loadNotices();
   }
 }
