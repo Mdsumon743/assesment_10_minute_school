@@ -83,10 +83,7 @@ class NoticesController extends _$NoticesController {
 
   void selectFilter(NoticeFilter filter) {
     if (state.activeFilter == filter) return;
-    state = state.copyWith(
-      activeFilter: filter,
-      expandedNoticeId: null,
-    );
+    state = state.copyWith(activeFilter: filter, expandedNoticeId: null);
   }
 
   /// Expands or collapses a notice card in place.

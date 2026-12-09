@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
-import 'app_spacing.dart';
+import '../utils/app_spacing.dart';
 
 abstract final class AppTheme {
   static ThemeData light() {

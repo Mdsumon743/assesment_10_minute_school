@@ -62,9 +62,7 @@ abstract class NoticesBoardState with _$NoticesBoardState {
       // Keep an expanded card visible in the Unread view until collapsed so the
       // student can finish reading the text they just opened.
       NoticeFilter.unread =>
-        notices
-            .where((n) => !n.isRead || n.id == expandedNoticeId)
-            .toList(),
+        notices.where((n) => !n.isRead || n.id == expandedNoticeId).toList(),
       NoticeFilter.exams || NoticeFilter.classes || NoticeFilter.general =>
         notices
             .where((n) => n.category == activeFilter.matchingCategory)

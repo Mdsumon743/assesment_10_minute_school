@@ -1,5 +1,6 @@
 import 'dart:ui' show lerpDouble;
-import 'package:flutter/material.dart';
+
+import 'package:material_ui/material_ui.dart';
 
 /// Theme-driven spacing and radius scale so screens never hard-code layout magic numbers.
 @immutable

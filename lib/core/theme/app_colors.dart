@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Brand and semantic palette specified in the Notice 101 assessment brief:
 /// `#0891B2` (Primary Teal), `#E6F6FA` (Calm Tint), `#0F2530` (Deep Ink), `#E5484D` (Error).

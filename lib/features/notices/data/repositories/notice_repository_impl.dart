@@ -7,11 +7,7 @@ import '../datasources/mock_notice_http_adapter.dart';
 import '../models/notices_response_dto.dart';
 
 class NoticeRepositoryImpl implements NoticeRepository {
-  NoticeRepositoryImpl({
-    required Dio dio,
-    required MockNoticeHttpAdapter mockAdapter,
-  }) : _dio = dio,
-       _mockAdapter = mockAdapter;
+  NoticeRepositoryImpl({required this._dio, required this._mockAdapter});
 
   final Dio _dio;
   final MockNoticeHttpAdapter _mockAdapter;

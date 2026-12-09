@@ -2,11 +2,13 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../core/const/app_constants.dart';
+
 /// Persists notice read/unread flags locally so read state survives app restarts.
 class NoticeLocalStorage {
   NoticeLocalStorage(this._prefs);
 
-  static const String _storageKey = 'notice_101_read_flags_v1';
+  static const String _storageKey = AppConstants.readFlagsStorageKey;
 
   final SharedPreferences _prefs;
 
@@ -17,9 +19,7 @@ class NoticeLocalStorage {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic>) return <String, bool>{};
-      return decoded.map(
-        (key, value) => MapEntry(key, value == true),
-      );
+      return decoded.map((key, value) => MapEntry(key, value == true));
     } on FormatException {
       return <String, bool>{};
     }

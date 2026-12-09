@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 
+import '../../../../core/const/app_constants.dart';
 import '../../domain/entities/debug_failure_config.dart';
 import '../../domain/repositories/notice_repository.dart';
 import '../models/notice_dto.dart';
@@ -22,16 +23,14 @@ import 'notice_local_storage.dart';
 /// `GET` requests and app restarts reflect the latest state.
 class MockNoticeHttpAdapter implements HttpClientAdapter, MockDebugControl {
   MockNoticeHttpAdapter({
-    required NoticeLocalStorage localStorage,
+    required this._localStorage,
     AssetBundle? assetBundle,
-    ConnectivityProbe connectivityProbe = const ConnectivityProbe(),
-    this.loadDelay = const Duration(seconds: 5),
-    this.saveDelay = const Duration(milliseconds: 550),
-  }) : _localStorage = localStorage,
-       _assetBundle = assetBundle ?? rootBundle,
-       _connectivityProbe = connectivityProbe;
+    this._connectivityProbe = const ConnectivityProbe(),
+    this.loadDelay = AppConstants.mockLoadDelay,
+    this.saveDelay = AppConstants.mockSaveDelay,
+  }) : _assetBundle = assetBundle ?? rootBundle;
 
-  static const String mockAssetPath = 'assets/mock/notices.json';
+  static const String mockAssetPath = AppConstants.mockNoticesAssetPath;
 
   final NoticeLocalStorage _localStorage;
   final AssetBundle _assetBundle;
@@ -185,9 +184,8 @@ class MockNoticeHttpAdapter implements HttpClientAdapter, MockDebugControl {
       );
     }
 
-    final singleReadMatch = RegExp(
-      r'^/notices/([^/]+)/(read|unread)$',
-    ).firstMatch(path);
+    final singleReadMatch = RegExp(r'^/notices/([^/]+)/(read|unread)$')
+        .firstMatch(path);
 
     if (method == 'POST' && singleReadMatch != null) {
       await Future<void>.delayed(saveDelay);

@@ -12,9 +12,8 @@ class ConnectivityProbe {
   Future<bool> hasConnection() async {
     if (!enabled || kIsWeb) return true;
     try {
-      final result = await InternetAddress.lookup(
-        'example.com',
-      ).timeout(const Duration(milliseconds: 1500));
+      final result = await InternetAddress.lookup('example.com')
+          .timeout(const Duration(milliseconds: 1500));
       return result.isNotEmpty && result.first.rawAddress.isNotEmpty;
     } on SocketException {
       return false;

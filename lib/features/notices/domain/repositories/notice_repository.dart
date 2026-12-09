@@ -9,10 +9,7 @@ abstract interface class NoticeRepository {
 
   Future<int> markAllAsRead();
 
-  Future<void> setReadStatus({
-    required String noticeId,
-    required bool isRead,
-  });
+  Future<void> setReadStatus({required String noticeId, required bool isRead});
 
   Future<void> resetToInitialMockState();
 }
