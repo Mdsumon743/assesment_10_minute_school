@@ -1,0 +1,128 @@
+{
+  "notices": [
+    {
+      "id": "n_001",
+      "category": "classes",
+      "title_en": "Class rescheduled",
+      "title_bn": "ক্লাসের সময় পরিবর্তন",
+      "body_en": "Tomorrow's Math class moves from 4 PM to 5 PM. Please join the live room 5 minutes early with your geometry worksheet.",
+      "body_bn": "আগামীকালের গণিত ক্লাস বিকাল ৪টার বদলে ৫টায় হবে। জ্যামিতি ওয়ার্কশিটসহ ৫ মিনিট আগে লাইভ রুমে যুক্ত হও।",
+      "published_at": "09:45:00",
+      "is_read": false
+    },
+    {
+      "id": "n_002",
+      "category": "general",
+      "title_en": "Holiday notice",
+      "title_bn": "ছুটির বিজ্ঞপ্তি",
+      "body_en": "Classes will be off on Monday for the national holiday. Regular live sessions resume Tuesday morning.",
+      "body_bn": "জাতীয় ছুটির কারণে সোমবার ক্লাস বন্ধ থাকবে। মঙ্গলবার সকাল থেকে নিয়মিত লাইভ ক্লাস পুনরায় শুরু হবে।",
+      "published_at": "11:59:59",
+      "is_read": true
+    },
+    {
+      "id": "n_003",
+      "category": "exams",
+      "title_en": "Exam routine published",
+      "title_bn": "পরীক্ষার রুটিন প্রকাশিত হয়েছে",
+      "body_en": "The final term assessment routine is now available. Model Test 2 starts tomorrow at 10 AM. Be ready 10 minutes early and review the syllabus PDF.",
+      "body_bn": "বার্ষিক মূল্যায়ন পরীক্ষার রুটিন প্রকাশিত হয়েছে। মডেল টেস্ট ২ আগামীকাল সকাল ১০টায় শুরু হবে। ১০ মিনিট আগে প্রস্তুত থাকুন এবং সিলেবাস দেখে নিন।",
+      "published_at": "16:00:01",
+      "is_read": false,
+      "attachment_url": "https://10minuteschool.com/exam-routine-2026.pdf"
+    },
+    {
+      "id": "n_004",
+      "category": "general",
+      "title_en": "App update available",
+      "title_bn": "অ্যাপের নতুন সংস্করণ এসেছে",
+      "body_en": "Update the app to get the latest fixes, smoother live video playback, and offline note downloads.",
+      "body_bn": "সর্বশেষ ফিক্স, আরও স্মুথ লাইভ ভিডিও প্লেব্যাক ও অফলাইন নোট ডাউনলোড সুবিধা পেতে অ্যাপ আপডেট করুন।",
+      "published_at": "17:30:00",
+      "is_read": true
+    },
+    {
+      "id": "n_005",
+      "category": "classes",
+      "title_en": "Live class recording available",
+      "title_bn": "লাইভ ক্লাসের রেকর্ডিং পাওয়া যাচ্ছে",
+      "body_en": "Yesterday's English grammar live class recording and lecture slides are now ready to watch anytime.",
+      "body_bn": "গতকালের ইংরেজি গ্রামার লাইভ ক্লাসের রেকর্ডিং এবং লেকচার স্লাইড এখন যেকোনো সময় দেখা যাবে।",
+      "published_at": "19:00:00",
+      "is_read": true,
+      "attachment_url": "https://10minuteschool.com/recordings/english-grammar-05"
+    },
+    {
+      "id": "n_006",
+      "category": "classes",
+      "title_en": "New live class added",
+      "title_bn": "নতুন লাইভ ক্লাস যুক্ত হয়েছে",
+      "body_en": "An extra Physics problem-solving live class on Newton's Laws has been added for Thursday at 7:30 PM.",
+      "body_bn": "নিউটনের গতিসূত্রের ওপর একটি অতিরিক্ত পদার্থবিজ্ঞান সমস্যা সমাধান লাইভ ক্লাস বৃহস্পতিবার রাত ৭:৩০ মিনিটে যুক্ত করা হয়েছে।",
+      "published_at": "14:20:00",
+      "is_read": false
+    },
+    {
+      "id": "n_007",
+      "category": "exams",
+      "title_en": "Physics quiz result published",
+      "title_bn": "পদার্থবিজ্ঞান কুইজের ফলাফল প্রকাশ",
+      "body_en": "Scores and detailed answer explanations for Weekly Physics Quiz 4 are now live on your dashboard.",
+      "body_bn": "সাপ্তাহিক পদার্থবিজ্ঞান কুইজ ৪-এর নম্বর এবং বিস্তারিত উত্তর ব্যাখ্যা এখন তোমার ড্যাশবোর্ডে দেখা যাচ্ছে।",
+      "published_at": "13:10:00",
+      "is_read": false,
+      "attachment_url": "https://10minuteschool.com/results/physics-quiz-4"
+    },
+    {
+      "id": "n_008",
+      "category": "general",
+      "title_en": "Fee reminder",
+      "title_bn": "টিউশন ফি প্রদানের অনুস্মারক",
+      "body_en": "Please complete this month's course installment by the 15th to keep uninterrupted access to live mentor sessions.",
+      "body_bn": "লাইভ মেন্টর সেশনে নিরবচ্ছিন্ন অ্যাক্সেস বজায় রাখতে মাসের ১৫ তারিখের মধ্যে চলতি মাসের কোর্স ফি পরিশোধ করুন।",
+      "published_at": "10:15:00",
+      "is_read": true
+    },
+    {
+      "id": "n_009",
+      "category": "exams",
+      "title_en": "Mock MCQ practice window open",
+      "title_bn": "মক এমসিকিউ অনুশীলন শুরু হয়েছে",
+      "body_en": "You can attempt the 30-minute Chemistry timed MCQ set anytime before Friday 11:59 PM.",
+      "body_bn": "শুক্রবার রাত ১১:৫৯ মিনিটের আগে যেকোনো সময় ৩০ মিনিটের রসায়ন এমসিকিউ প্র্যাকটিস সেটে অংশ নিতে পারবে।",
+      "published_at": "08:30:00",
+      "is_read": false
+    },
+    {
+      "id": "n_010",
+      "category": "classes",
+      "title_en": "Chemistry lab worksheet uploaded",
+      "title_bn": "রসায়ন ল্যাব ওয়ার্কশিট আপলোড হয়েছে",
+      "body_en": "Download and read the titration worksheet before Sunday's interactive class.",
+      "body_bn": "রবিবারের ইন্টারঅ্যাক্টিভ ক্লাসের আগে টাইট্রেশন ওয়ার্কশিটটি ডাউনলোড করে পড়ে রাখো।",
+      "published_at": "20:05:00",
+      "is_read": true,
+      "attachment_url": "https://10minuteschool.com/notes/chemistry-titration.pdf"
+    },
+    {
+      "id": "n_011",
+      "category": "general",
+      "title_en": "Parent-teacher Q&A this Saturday",
+      "title_bn": "এই শনিবার অভিভাবক-শিক্ষক প্রশ্নোত্তর পর্ব",
+      "body_en": "Invite your parents to our 45-minute online progress review session this Saturday at 8 PM.",
+      "body_bn": "এই শনিবার রাত ৮টায় আমাদের ৪৫ মিনিটের অনলাইন অগ্রগতি পর্যালোচনা সেশনে তোমার অভিভাবকদের আমন্ত্রণ জানাও।",
+      "published_at": "18:40:00",
+      "is_read": false
+    },
+    {
+      "id": "n_012",
+      "category": "exams",
+      "title_en": "Admit card verification check",
+      "title_bn": "প্রবেশপত্রের তথ্য যাচাইকরণ",
+      "body_en": "Verify the spelling of your name and student ID on your digital admit card before Wednesday.",
+      "body_bn": "বুধবারের মধ্যে তোমার ডিজিটাল প্রবেশপত্রে নামের বানান ও স্টুডেন্ট আইডি সঠিক আছে কি না তা যাচাই করে নাও।",
+      "published_at": "21:15:00",
+      "is_read": true
+    }
+  ]
+}
