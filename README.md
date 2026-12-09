@@ -43,8 +43,8 @@ lib/
 ├── app.dart                                 # MaterialApp.router, Light/Dark themes, EasyLocalization
 ├── core/
 │   ├── const/app_constants.dart             # Asset paths, storage keys & mock delay constants
-│   ├── global/app_router.dart               # GoRouter (@riverpod codegen)
 │   ├── network_call/dio_client.dart         # Dio client factory
+│   ├── routes/app_router.dart               # GoRouter (@riverpod codegen)
 │   ├── theme/                               # AppColors (#0891B2, #E6F6FA, #0F2530, #E5484D) & AppTheme
 │   └── utils/                               # AppSpacing constants & localized Bangla time formatter
 └── features/

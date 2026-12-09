@@ -6,7 +6,7 @@ This file documents the step-by-step prompts used to build **Notice 101** sequen
 
 ### Prompt 1 — Folder Structure & Clean Architecture Setup
 ```text
-Set up a clean feature-first folder structure for the Notice 101 Flutter project under `lib/core/{const,global,network_call,theme,utils}` and `lib/features/notices/{data,domain,presentation}`, plus `assets/mock/` and `assets/translations/`. Enforce strict layer separation so screens and presentation controllers never import the data layer.
+Set up a clean feature-first folder structure for the Notice 101 Flutter project under `lib/core/{const,network_call,routes,theme,utils}` and `lib/features/notices/{data,domain,presentation}`, plus `assets/mock/` and `assets/translations/`. Enforce strict layer separation so screens and presentation controllers never import the data layer.
 ```
 
 ---
@@ -27,7 +27,7 @@ Create Light and Dark themes in `lib/core/theme/` using the Notice 101 palette (
 
 ### Prompt 4 — App Bootstrap, Root App Widget & GoRouter
 ```text
-Implement `lib/core/global/app_router.dart` using `@riverpod` codegen for the single-screen `/` route, `lib/app.dart` (`NoticeBoardApp`) wiring `MaterialApp.router` with Light/Dark themes and `EasyLocalization`, and `lib/main.dart` initializing `SharedPreferences`, `EasyLocalization`, `Dio`, and injecting `NoticeRepositoryImpl` through `ProviderScope` overrides.
+Implement `lib/core/routes/app_router.dart` using `@riverpod` codegen for the single-screen `/` route, `lib/app.dart` (`NoticeBoardApp`) wiring `MaterialApp.router` with Light/Dark themes and `EasyLocalization`, and `lib/main.dart` initializing `SharedPreferences`, `EasyLocalization`, `Dio`, and injecting `NoticeRepositoryImpl` through `ProviderScope` overrides.
 ```
 
 ---
