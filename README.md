@@ -4,6 +4,25 @@ A calm, scannable, single-screen student notice board built with **Flutter (Dart
 
 ---
 
+## Demo Video & Screenshots
+
+### Screen Recording
+- **[▶️ Watch / Download Screen Recording (`demo/videos/notice_101_demo.mp4`)](demo/videos/notice_101_demo.mp4)**
+
+<video src="demo/videos/notice_101_demo.mp4" controls width="260"></video>
+
+### Screenshots
+
+| All Notices (Unread vs Read) | Unread Filter (`Unread 6`) | Category Filter (`Exams`) | Expanded In-Place (English) |
+| :---: | :---: | :---: | :---: |
+| <img src="demo/screenshots/01_all_notices.jpg" width="200" alt="All Notices" /> | <img src="demo/screenshots/02_unread_filter.jpg" width="200" alt="Unread Filter" /> | <img src="demo/screenshots/03_exams_category.jpg" width="200" alt="Exams Filter" /> | <img src="demo/screenshots/04_expanded_in_place_en.jpg" width="200" alt="Expanded Notice EN" /> |
+
+| Expanded In-Place (বাংলা Light) | Dark Mode (বাংলা Expanded) | Unread Caught-Up Empty State | Error State (`Retry`) |
+| :---: | :---: | :---: | :---: |
+| <img src="demo/screenshots/05_expanded_in_place_bn.jpg" width="200" alt="Expanded Notice BN" /> | <img src="demo/screenshots/06_dark_mode_bn.jpg" width="200" alt="Dark Mode BN" /> | <img src="demo/screenshots/07_empty_caught_up.jpg" width="200" alt="Caught Up Empty State" /> | <img src="demo/screenshots/08_error_state.jpg" width="200" alt="Error State" /> |
+
+---
+
 ## How to Run
 
 ```bash
